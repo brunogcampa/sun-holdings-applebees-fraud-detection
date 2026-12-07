@@ -61,7 +61,10 @@ median and at least 1% (35 points), and at least one `Review first` employee (30
    - Row 3: bar chart `location_risk` (top 10 restaurants by `location_risk_score`) and
      table `review_queue` with `review_reason` visible.
    - Row 4: bar chart `tip_comparison` and counters from `pipeline_trust`.
-4. Add a filter widget on `location_name` / `restaurant`.
+4. Filters: **Day to review** (date picker on the `daily_funnel` parameter), **Restaurant**
+   (multi-select on `location_name` in `review_queue` and `location_risk`) and **Priority**
+   (single select on `review_priority`). The ranking uses the full period so nobody is flagged
+   for one bad day; the date picker zooms the funnel into any single day.
 5. **Publish**. Optional: schedule a refresh after the daily job.
 
 ## Optional: AI assistant (Genie)
