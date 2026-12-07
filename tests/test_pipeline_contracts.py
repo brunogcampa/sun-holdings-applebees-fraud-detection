@@ -58,7 +58,7 @@ class RepositoryContracts(unittest.TestCase):
         actual={p.relative_to(ROOT).as_posix() for p in ROOT.rglob('*') if p.is_dir() and not {'__pycache__','.git'} & set(p.relative_to(ROOT).parts)}
         self.assertEqual(actual,{
             'resources','resources/jobs','resources/pipelines',
-            'src','src/transformations','src/transformations/silver','src/transformations/gold','src/queries',
+            'src','src/transformations','src/transformations/silver','src/transformations/gold','src/queries','src/dashboards',
             'tests','docs','evidence',
             'archive','archive/phase1_eda','archive/phase1_eda/config','archive/phase1_eda/dashboards',
             'archive/phase1_eda/docs',

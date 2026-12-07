@@ -1,0 +1,818 @@
+{
+  "datasets": [
+    {
+      "name": "76654838",
+      "displayName": "kpis",
+      "queryLines": [
+        "SELECT c.tickets AS checks, c.locations AS restaurants, c.observed_days AS days,\r\n",
+        "       c.discounted_tickets, round(c.global_discounted_ticket_pct, 1) AS discounted_pct,\r\n",
+        "       c.empty_payment_lists, r.review_first_employees, r.monitor_employees\r\n",
+        "FROM workspace.applebees_phase2.gold_coverage c\r\n",
+        "CROSS JOIN (\r\n",
+        "  SELECT count_if(review_priority = 'Review first') AS review_first_employees,\r\n",
+        "         count_if(review_priority = 'Monitor') AS monitor_employees\r\n",
+        "  FROM workspace.applebees_phase2.gold_employee_risk) r"
+      ]
+    },
+    {
+      "name": "a066a50a",
+      "displayName": "review_queue",
+      "queryLines": [
+        "SELECT review_rank, employee_alias, location_name, review_priority, risk_score,\r\n",
+        "       discount_rate_pct, peer_discount_rate_pct, tip_pct_on_discounted,\r\n",
+        "       tip_pct_on_regular, checks, review_reason\r\n",
+        "FROM workspace.applebees_phase2.gold_employee_risk\r\n",
+        "WHERE review_priority <> 'Normal'\r\n",
+        "ORDER BY review_rank"
+      ]
+    },
+    {
+      "name": "06931926",
+      "displayName": "location_risk",
+      "queryLines": [
+        "SELECT review_rank, concat(location_name, ' (', LocationId, ')') AS restaurant,\r\n",
+        "       location_risk_score, discounted_ticket_pct, chain_discount_pct,\r\n",
+        "       empty_payment_pct, chain_empty_payment_pct, employees_review_first, review_reason\r\n",
+        "FROM workspace.applebees_phase2.gold_location_risk\r\n",
+        "ORDER BY review_rank"
+      ]
+    },
+    {
+      "name": "6d74df02",
+      "displayName": "daily_funnel",
+      "queryLines": [
+        "SELECT stage, sort_order, value FROM (\r\n",
+        "  SELECT stack(4,\r\n",
+        "  '1. All checks with a payment', 1, checks_with_payments,\r\n",
+        "  '2. Enough activity to compare', 2, eligible_employees,\r\n",
+        "  '3. Discount 2x more than peers', 3, discount_outliers,\r\n",
+        "  '4. Also ~2x higher tips', 4, review_candidates\r\n",
+        "  ) AS (stage, sort_order, value)\r\n",
+        "  FROM workspace.applebees_phase2.gold_review_funnel_daily\r\n",
+        "  WHERE business_date = :business_date)\r\n",
+        "ORDER BY sort_order"
+      ],
+      "parameters": [
+        {
+          "displayName": "business_date",
+          "keyword": "business_date",
+          "dataType": "DATE",
+          "defaultSelection": {
+            "values": {
+              "dataType": "DATE",
+              "values": [
+                {
+                  "value": "2026-08-18T00:00:00.000"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "f4e933b8",
+      "displayName": "daily_trend",
+      "queryLines": [
+        "SELECT m.business_date, m.tickets, m.discounted_tickets,\r\n",
+        "       round(m.discounted_ticket_pct, 2) AS discounted_pct, f.review_candidates\r\n",
+        "FROM workspace.applebees_phase2.gold_daily_metrics m\r\n",
+        "LEFT JOIN workspace.applebees_phase2.gold_review_funnel_daily f USING (business_date)\r\n",
+        "ORDER BY m.business_date"
+      ]
+    },
+    {
+      "name": "5f3822fb",
+      "displayName": "tip_comparison",
+      "queryLines": [
+        "SELECT CASE WHEN has_discount THEN 'With discount' ELSE 'No discount' END AS segment,\r\n",
+        "       tickets, round(mean_tip_magnitude, 2) AS mean_tip, round(median_tip_magnitude, 2) AS median_tip\r\n",
+        "FROM workspace.applebees_phase2.gold_tip_comparison"
+      ]
+    },
+    {
+      "name": "1909ece8",
+      "displayName": "pipeline_trust",
+      "queryLines": [
+        "SELECT q.assessed_rows, q.published_rows, q.quarantined_rows,\r\n",
+        "       v.audits_passed, v.audits_total, v.recorded_at AS last_validated_at\r\n",
+        "FROM workspace.applebees_phase2.gold_data_quality q\r\n",
+        "CROSS JOIN (\r\n",
+        "  SELECT recorded_at, count_if(passed) AS audits_passed, count(*) AS audits_total\r\n",
+        "  FROM workspace.applebees_phase2.pipeline_validation_runs\r\n",
+        "  WHERE run_id = (SELECT max_by(run_id, recorded_at) FROM workspace.applebees_phase2.pipeline_validation_runs)\r\n",
+        "  GROUP BY recorded_at LIMIT 1) v"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "eb6a0409",
+      "displayName": "LookFirst",
+      "layout": [
+        {
+          "widget": {
+            "name": "checks-analyzed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "76654838",
+                  "fields": [
+                    {
+                      "name": "sum(checks)",
+                      "expression": "SUM(`checks`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Checks Analyzed",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(checks)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "restaurants",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "76654838",
+                  "fields": [
+                    {
+                      "name": "sum(restaurants)",
+                      "expression": "SUM(`restaurants`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Restaurants",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(restaurants)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "checks-discount",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "76654838",
+                  "fields": [
+                    {
+                      "name": "sum(discounted_pct)",
+                      "expression": "SUM(`discounted_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "% Checks with discount",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(discounted_pct)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }}%"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 1,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "review-first",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "76654838",
+                  "fields": [
+                    {
+                      "name": "sum(review_first_employees)",
+                      "expression": "SUM(`review_first_employees`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Review First",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(review_first_employees)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "from-checks-to-conversations-one-day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "6d74df02",
+                  "fields": [
+                    {
+                      "name": "sum(value)",
+                      "expression": "SUM(`value`)"
+                    },
+                    {
+                      "name": "stage",
+                      "expression": "`stage`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "How one day narrows down to 2 cases to review",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(value)",
+                  "axis": {
+                    "title": "Number of Checks/Employees"
+                  },
+                  "scale": {
+                    "type": "quantitative",
+                    "fn": {
+                      "type": "symlog"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "stage",
+                  "axis": {
+                    "title": "Count",
+                    "hideTitle": true,
+                    "hideLabels": false
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "percent-checks-discount-per-day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "f4e933b8",
+                  "fields": [
+                    {
+                      "name": "monthly(business_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `business_date`)"
+                    },
+                    {
+                      "name": "avg(discounted_pct)",
+                      "expression": "AVG(`discounted_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "MONTHLY AVERAGE OF DISCOUNTED CHECKS (%)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(business_date)",
+                  "displayName": "MONTH",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(discounted_pct)",
+                  "displayName": "% OF CHECKS WITH DISCOUNT",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "restaurants-audit-first",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "06931926",
+                  "fields": [
+                    {
+                      "name": "sum(location_risk_score)",
+                      "expression": "SUM(`location_risk_score`)"
+                    },
+                    {
+                      "name": "restaurant",
+                      "expression": "`restaurant`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Restaurants to audit first",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(location_risk_score)",
+                  "displayName": "RISK SCORE (0-100)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "restaurant",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 10
+                    },
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "who-review-first-why-1",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a066a50a",
+                  "fields": [
+                    {
+                      "name": "review_rank",
+                      "expression": "`review_rank`"
+                    },
+                    {
+                      "name": "employee_alias",
+                      "expression": "`employee_alias`"
+                    },
+                    {
+                      "name": "location_name",
+                      "expression": "`location_name`"
+                    },
+                    {
+                      "name": "review_priority",
+                      "expression": "`review_priority`"
+                    },
+                    {
+                      "name": "review_reason",
+                      "expression": "`review_reason`"
+                    },
+                    {
+                      "name": "risk_score",
+                      "expression": "`risk_score`"
+                    },
+                    {
+                      "name": "checks",
+                      "expression": "`checks`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Who to review first and why",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "review_rank",
+                    "columnWidth": 50,
+                    "displayName": "#"
+                  },
+                  {
+                    "fieldName": "employee_alias",
+                    "columnWidth": 120,
+                    "displayName": "EMPLOYEE"
+                  },
+                  {
+                    "fieldName": "location_name",
+                    "columnWidth": 130,
+                    "displayName": "RESTAURANT"
+                  },
+                  {
+                    "fieldName": "review_priority",
+                    "columnWidth": 120,
+                    "displayName": "PRIORITY",
+                    "style": {
+                      "type": "basic",
+                      "rules": [
+                        {
+                          "condition": {
+                            "operand": {
+                              "type": "data-value",
+                              "value": "Review first"
+                            },
+                            "operator": "=",
+                            "fieldName": "review_priority"
+                          },
+                          "backgroundColor": {
+                            "themeColorType": "visualizationColors",
+                            "position": 8
+                          },
+                          "fontWeight": 700,
+                          "fontStyle": "normal"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "fieldName": "review_reason",
+                    "displayName": "REASON"
+                  },
+                  {
+                    "fieldName": "risk_score",
+                    "columnWidth": 80,
+                    "displayName": "RISK SCORE"
+                  },
+                  {
+                    "fieldName": "checks",
+                    "columnWidth": 80,
+                    "displayName": "CHECKS"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "average-tip-with-vs-without-discount",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5f3822fb",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "sum(mean_tip)",
+                      "expression": "SUM(`mean_tip`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Overall, discounted checks get lower tips",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "segment",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(mean_tip)",
+                  "displayName": "AVERAGE TIP ($)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "quality-audits-passed-28",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1909ece8",
+                  "fields": [
+                    {
+                      "name": "sum(audits_passed)",
+                      "expression": "SUM(`audits_passed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Data quality checks passed",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Automatic checks after every daily run: nothing lost, nothing duplicated, totals reconcile.",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(audits_passed)",
+                  "formatTemplate": "{{ @formatted }} / 28"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "day-review",
+            "queries": [
+              {
+                "name": "parameter_dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f205731b1f2e88fa564841e4ba70_business_date",
+                "query": {
+                  "datasetName": "6d74df02",
+                  "parameters": [
+                    {
+                      "name": "business_date",
+                      "keyword": "business_date"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Day to review",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-date-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "business_date",
+                    "queryName": "parameter_dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f205731b1f2e88fa564841e4ba70_business_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "0d9bbf0d",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "**LookFirst · Where to look first, and why**<br>Review candidates, not proof of fraud. 2.1M checks · 127 restaurants · Apr 28 – Aug 20, 2026 · Refreshed daily by the Databricks pipeline."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
