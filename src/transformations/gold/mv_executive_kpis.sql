@@ -175,9 +175,9 @@ SELECT
  CASE WHEN flag_discount AND flag_tip THEN 'Review first'
       WHEN flag_discount OR flag_tip OR flag_void THEN 'Monitor' ELSE 'Normal' END AS review_priority,
  concat_ws('; ',
-  CASE WHEN flag_discount THEN format_string('Discounts %.1fx more often than peers in the same restaurant and job', discount_vs_peers) END,
-  CASE WHEN flag_tip THEN format_string('Tip %% is %.1fx higher on the checks they discount', tip_lift) END,
-  CASE WHEN flag_void THEN format_string('Voids %.1fx more often than peers', void_vs_peers) END) AS review_reason
+  CASE WHEN flag_discount THEN format_string('Discounts %.1fx more often than peers in the same restaurant and job', cast(discount_vs_peers AS DOUBLE)) END,
+  CASE WHEN flag_tip THEN format_string('Tip %% is %.1fx higher on the checks they discount', cast(tip_lift AS DOUBLE)) END,
+  CASE WHEN flag_void THEN format_string('Voids %.1fx more often than peers', cast(void_vs_peers AS DOUBLE)) END) AS review_reason
 FROM final;
 
 -- One-day funnel (Phase 3 proof of concept), available for every business date.
@@ -239,7 +239,7 @@ SELECT
  flag_high_discounts, flag_missing_payments, flag_review_candidates,
  35 * cast(flag_high_discounts AS INT) + 35 * cast(flag_missing_payments AS INT) + 30 * cast(flag_review_candidates AS INT) AS location_risk_score,
  concat_ws('; ',
-  CASE WHEN flag_high_discounts THEN format_string('Discount rate %.1f%% vs chain median %.1f%%', discounted_ticket_pct, chain_discount_pct) END,
-  CASE WHEN flag_missing_payments THEN format_string('%.1f%% of checks have no payment recorded vs chain median %.2f%%', empty_payment_pct_within_location, chain_empty_payment_pct) END,
-  CASE WHEN flag_review_candidates THEN format_string('%d employee(s) marked Review first', employees_review_first) END) AS review_reason
+  CASE WHEN flag_high_discounts THEN format_string('Discount rate %.1f%% vs chain median %.1f%%', cast(discounted_ticket_pct AS DOUBLE), cast(chain_discount_pct AS DOUBLE)) END,
+  CASE WHEN flag_missing_payments THEN format_string('%.1f%% of checks have no payment recorded vs chain median %.2f%%', cast(empty_payment_pct_within_location AS DOUBLE), cast(chain_empty_payment_pct AS DOUBLE)) END,
+  CASE WHEN flag_review_candidates THEN format_string('%d employee(s) marked Review first', cast(employees_review_first AS BIGINT)) END) AS review_reason
 FROM flagged;
