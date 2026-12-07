@@ -8,11 +8,11 @@ discount, tip and payment patterns deserve review.
 > patterns across multiple locations?
 > **Principle:** an anomaly is a review candidate, not proof of fraud.
 
-**Project status (November 19, 2026):** Phase 2 (pipeline) is complete; its evidence
-below is unchanged and preserved as submitted. The final phase (dashboard, risk
-indicators, audit-priority queue and recommendations, due December 7, 2026) is in
-progress. The repository is **public** and contains code, documentation and
-aggregate evidence only.
+**Project status (December 7, 2026):** final product **LookFirst**. The Phase 2 pipeline
+(evidence below, preserved as submitted) now also builds an explainable review queue:
+`gold_employee_risk`, `gold_location_risk` and `gold_review_funnel_daily`, shown in a
+Databricks AI/BI dashboard. See [LookFirst: dashboard and review queue](docs/DASHBOARD.md).
+The repository is **public** and contains code, documentation and aggregate evidence only.
 
 ## Evaluator quick guide
 
@@ -24,6 +24,7 @@ aggregate evidence only.
 | Streaming, materialized views, liquid clustering & expectations | [Engineering best practices](#engineering-best-practices) |
 | Data quality checks | [Data quality](#data-quality), [quality SQL](src/transformations/gold/mv_quality_metrics.sql), [validation gate](src/transformations/gold/validate_pipeline_source.py), [audit exports](evidence/) |
 | Analysis, insights & business value | [Findings](#analysis-and-business-value), [business findings](docs/BUSINESS_FINDINGS.md), [Gold export](evidence/runtime_gold_evidence.csv) |
+| Final product: review queue & dashboard | [LookFirst guide](docs/DASHBOARD.md), [review-queue SQL](src/transformations/gold/mv_executive_kpis.sql), [dashboard datasets](src/queries/dashboard_lookfirst.sql) |
 | Technical communication | [Rubric-to-evidence checklist](docs/RUBRIC_EVIDENCE.md), [data contract](docs/DATA_CONTRACT.md) |
 
 ## Repository map
@@ -42,15 +43,15 @@ sun-holdings-applebees-fraud-detection/
 │   │   ├── silver/
 │   │   │   ├── prepare_checks_jsonl.ipynb     Job task 1: JSON arrays → bounded JSONL shards
 │   │   │   ├── prepare_checks_jsonl_source.py Same logic as an importable module (tested locally)
-│   │   │   └── mv_checks_cleaned.py           Pipeline library: 9 Silver datasets + expectations
+│   │   │   └── mv_checks_cleaned.py           Pipeline library: 10 Silver datasets + expectations
 │   │   └── gold/
-│   │       ├── mv_executive_kpis.sql          Pipeline library: 14 analytical Gold datasets
+│   │       ├── mv_executive_kpis.sql          Pipeline library: 18 Gold datasets (14 analytical + 4 LookFirst review queue)
 │   │       ├── mv_quality_metrics.sql         Pipeline library: 4 Gold quality datasets
 │   │       ├── validate_pipeline.ipynb        Job task 3: post-run publication gate (28 audits)
 │   │       └── validate_pipeline_source.py    Same gate as source code
-│   └── queries/                   Read-only SQL for demos, diagnostics and evidence export
+│   └── queries/                   Read-only SQL: demos, diagnostics, evidence export, dashboard datasets
 ├── tests/                         Local tests and independent source audit
-├── docs/                          Data contract, business findings, rubric evidence, runbook
+├── docs/                          Data contract, business findings, rubric evidence, runbook, dashboard guide
 ├── evidence/                      Exported runtime audits and source manifests (aggregates only)
 └── archive/phase1_eda/            Week 4 EDA deliverable, kept for traceability
 ```

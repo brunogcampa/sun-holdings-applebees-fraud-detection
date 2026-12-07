@@ -65,6 +65,18 @@ def silver_channels():
         "id_count", F.count("*").over(Window.partitionBy("Id")))
 
 
+@dp.materialized_view(name="silver_employee_jobs", comment="Employee ID to primary job only. Names, birth dates and minor flags are never read")
+def silver_employee_jobs():
+    # The explicit two-column schema means personal fields in employees.json are never parsed.
+    # If the employees dimension is absent, peers fall back to job_id = -1 (same restaurant only).
+    try:
+        source = json_source("/dimensions/employees", "Id BIGINT, PrimaryJobID BIGINT")
+    except Exception:
+        source = spark.createDataFrame([], "Id BIGINT, PrimaryJobID BIGINT, source_file STRING")
+    return (source.filter("Id IS NOT NULL").groupBy("Id")
+            .agg(F.max("PrimaryJobID").alias("primary_job_id"), F.count("*").alias("source_rows")))
+
+
 def total(expression):
     # Legacy-compatible numeric sum. Availability flags distinguish unknown inputs from true zero.
     return F.expr("coalesce(aggregate(" + expression + ",cast(0 AS DOUBLE),"
