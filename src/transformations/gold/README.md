@@ -2,10 +2,12 @@
 
 ## Pipeline libraries (declared in `resources/pipelines/lakeflow_pipeline.yml`)
 
-- [`mv_executive_kpis.sql`](mv_executive_kpis.sql): 14 analytical materialized views:
+- [`mv_executive_kpis.sql`](mv_executive_kpis.sql): 18 materialized views. 14 analytical:
   coverage, daily/location/channel metrics, tip statistics and outliers, discount
   catalog and top locations, missing payments, positive-tip evidence, and employee and
-  manager activity (private, not a fraud classification).
+  manager activity (private, not a fraud classification). 4 for the LookFirst review
+  queue: `gold_check_actor`, `gold_employee_risk`, `gold_review_funnel_daily` and
+  `gold_location_risk` (rules in the [dashboard guide](../../../docs/DASHBOARD.md)).
 - [`mv_quality_metrics.sql`](mv_quality_metrics.sql): 4 quality views: data quality
   counts, quality issues, duplicate keys and missing dates.
 

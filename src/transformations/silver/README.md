@@ -11,7 +11,7 @@
 
 ## Pipeline library
 
-[`mv_checks_cleaned.py`](mv_checks_cleaned.py) declares nine materialized views:
+[`mv_checks_cleaned.py`](mv_checks_cleaned.py) declares ten materialized views:
 
 - source checks;
 - location and channel references;
@@ -20,7 +20,8 @@
 - quarantine;
 - valid out-of-scope checks;
 - discount events;
-- payments.
+- payments;
+- employee jobs (`silver_employee_jobs`: ID and primary job only; personal fields are never read).
 
 Expectations warn on diagnostic rules and fail on reference uniqueness and on the
 validity of published checks. Dataset definitions return DataFrames without
