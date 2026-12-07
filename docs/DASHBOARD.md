@@ -11,7 +11,7 @@ It never labels anyone as fraudulent; people make the final call.
 | Gold tables | `workspace.applebees_phase2.gold_check_actor`, `gold_employee_risk`, `gold_review_funnel_daily`, `gold_location_risk` (defined in [`mv_executive_kpis.sql`](../src/transformations/gold/mv_executive_kpis.sql)) |
 | Job lookup | `silver_employee_jobs` (defined in [`mv_checks_cleaned.py`](../src/transformations/silver/mv_checks_cleaned.py)): employee ID and primary job only |
 | Dashboard datasets | [`src/queries/dashboard_lookfirst.sql`](../src/queries/dashboard_lookfirst.sql) |
-| Dashboard | Databricks AI/BI Dashboard "LookFirst", refreshed by the daily job |
+| Dashboard | Databricks AI/BI Dashboard "LookFirst"; exported definition in [`src/dashboards/LookFirst.lvdash.json`](../src/dashboards/LookFirst.lvdash.json) (import it from **Dashboards > Create > Import dashboard from file**) |
 
 ## How the ranking works
 
