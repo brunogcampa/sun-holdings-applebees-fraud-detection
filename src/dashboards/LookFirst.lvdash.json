@@ -30,7 +30,7 @@
       "name": "06931926",
       "displayName": "location_risk",
       "queryLines": [
-        "SELECT review_rank, concat(location_name, ' (', LocationId, ')') AS restaurant,\r\n",
+        "SELECT review_rank, location_name, concat(location_name, ' (', LocationId, ')') AS restaurant,\r\n",
         "       location_risk_score, discounted_ticket_pct, chain_discount_pct,\r\n",
         "       empty_payment_pct, chain_empty_payment_pct, employees_review_first, review_reason\r\n",
         "FROM workspace.applebees_phase2.gold_location_risk\r\n",
@@ -250,7 +250,7 @@
           "position": {
             "x": 6,
             "y": 1,
-            "width": 4,
+            "width": 3,
             "height": 2
           }
         },
@@ -293,10 +293,10 @@
             }
           },
           "position": {
-            "x": 10,
+            "x": 9,
             "y": 1,
-            "width": 2,
-            "height": 2
+            "width": 3,
+            "height": 1
           }
         },
         {
@@ -495,9 +495,9 @@
           },
           "position": {
             "x": 6,
-            "y": 8,
+            "y": 9,
             "width": 6,
-            "height": 6
+            "height": 5
           }
         },
         {
@@ -801,6 +801,125 @@
             "x": 0,
             "y": 0,
             "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "restaurant-1",
+            "queries": [
+              {
+                "name": "dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f20556cd1a1ea87534521223b948_location_name",
+                "query": {
+                  "datasetName": "a066a50a",
+                  "fields": [
+                    {
+                      "name": "location_name",
+                      "expression": "`location_name`"
+                    },
+                    {
+                      "name": "location_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f205694b1497b74bc16930f3cbfe_location_name",
+                "query": {
+                  "datasetName": "06931926",
+                  "fields": [
+                    {
+                      "name": "location_name",
+                      "expression": "`location_name`"
+                    },
+                    {
+                      "name": "location_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Restaurant",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "location_name",
+                    "queryName": "dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f20556cd1a1ea87534521223b948_location_name"
+                  },
+                  {
+                    "fieldName": "location_name",
+                    "queryName": "dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f205694b1497b74bc16930f3cbfe_location_name"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "priority",
+            "queries": [
+              {
+                "name": "dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f20556cd1a1ea87534521223b948_review_priority",
+                "query": {
+                  "datasetName": "a066a50a",
+                  "fields": [
+                    {
+                      "name": "review_priority",
+                      "expression": "`review_priority`"
+                    },
+                    {
+                      "name": "review_priority_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Priority",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "review_priority",
+                    "queryName": "dashboards/01f1f1fee84d1487acb0266553b70ba1/datasets/01f1f20556cd1a1ea87534521223b948_review_priority"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
             "height": 1
           }
         }

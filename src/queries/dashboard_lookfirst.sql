@@ -43,6 +43,7 @@ ORDER BY review_rank;
 -- Dataset 3: location_risk  (Bar chart + table: "Where to send auditors")
 -- ---------------------------------------------------------------------------
 SELECT review_rank,
+       location_name,
        concat(location_name, ' (', LocationId, ')') AS restaurant,
        location_risk_score,
        discounted_ticket_pct,
@@ -61,10 +62,10 @@ ORDER BY review_rank;
 SELECT stage, sort_order, value
 FROM (
   SELECT stack(4,
-    '1. Checks with payments', 1, checks_with_payments,
-    '2. Employees compared fairly', 2, eligible_employees,
-    '3. Discount 2x+ vs teammates', 3, discount_outliers,
-    '4. Also ~2x tip on discounted checks', 4, review_candidates
+    '1. All checks with a payment', 1, checks_with_payments,
+    '2. Enough activity to compare', 2, eligible_employees,
+    '3. Discount 2x more than peers', 3, discount_outliers,
+    '4. Also ~2x higher tips', 4, review_candidates
   ) AS (stage, sort_order, value)
   FROM workspace.applebees_phase2.gold_review_funnel_daily
   WHERE business_date = :business_date
